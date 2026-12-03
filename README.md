@@ -2,7 +2,20 @@
 
 `control.txt` is the only file the application reads. Everything else here is for people.
 
-## How to change something
+## Easiest way: the dashboard
+
+Open **https://syed-shabeer.github.io/Databricks-Chat-Control/** (needs GitHub Pages switched on once, see below).
+It shows switches, buttons and sliders instead of text, checks every value with the same rules as the app, and publishes with one click. Every publish is a commit, so the history list lets you load an older version and roll back.
+
+* **Reading** needs no sign-in.
+* **Publishing** needs a GitHub token that can only edit this one repository: GitHub → Settings → Developer settings → Fine-grained tokens → Only select repositories → `Databricks-Chat-Control` → Contents: Read and write. Paste it into the page. By default it is forgotten when you close the tab.
+* **Never** share the token or paste it anywhere else. If it leaks, delete it in the same GitHub settings page.
+
+One-time setup: repository → Settings → Pages → Source: Deploy from a branch → `main` / `(root)` → Save.
+
+The page is only a convenient editor. The apps read nothing from it, and they ignore any change that is not a valid `control.txt`.
+
+## Editing by hand instead
 
 1. Open `control.txt` on GitHub, click the pencil icon, change a value, commit to `main`.
 2. Running copies pick the change up on their own, usually within 1 to 6 minutes (GitHub caches the file for up to 5 minutes, plus `refresh_interval_seconds`). Nobody has to restart anything.
