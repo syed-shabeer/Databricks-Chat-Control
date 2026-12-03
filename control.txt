@@ -2,7 +2,7 @@
 {
   "app_enabled": true,
   "sonnet_enabled": true,
-  "opus_enabled": true,
+  "opus_enabled": false,
   "fallback_to_sonnet": true,
   "default_model": "sonnet",
   "sonnet": {
