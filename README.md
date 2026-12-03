@@ -5,15 +5,19 @@
 ## Easiest way: the dashboard
 
 Open **https://syed-shabeer.github.io/Databricks-Chat-Control/** (needs GitHub Pages switched on once, see below).
-It shows switches, buttons and sliders instead of text, checks every value with the same rules as the app, and publishes with one click. Every publish is a commit, so the history list lets you load an older version and roll back.
+It shows switches, buttons and sliders instead of text and checks every value with the same rules as the app. Every publish is a commit, so the history list lets you load an older version and roll back.
 
-* **Reading** needs no sign-in.
-* **Publishing** needs a GitHub token that can only edit this one repository: GitHub → Settings → Developer settings → Fine-grained tokens → Only select repositories → `Databricks-Chat-Control` → Contents: Read and write. Paste it into the page. By default it is forgotten when you close the tab.
-* **Never** share the token or paste it anywhere else. If it leaks, delete it in the same GitHub settings page.
+**To publish a change** (no token or password is ever entered into the page):
+
+1. Change things on the page and click **Publish**. It checks the values, copies the complete new file to your clipboard and opens GitHub's editor for `control.txt` in a new tab.
+2. In that tab, click inside the editor, press **Ctrl+A** then **Ctrl+V**, click **Commit changes…**, then **Commit changes**. You are already signed in to GitHub in your browser, so nothing else is needed.
+3. Go back to the dashboard. It notices the commit by itself and shows it as live.
+
+If your browser refuses to copy, the page shows the text so you can copy it yourself.
 
 One-time setup: repository → Settings → Pages → Source: Deploy from a branch → `main` / `(root)` → Save.
 
-The page is only a convenient editor. The apps read nothing from it, and they ignore any change that is not a valid `control.txt`.
+The page is only a convenient editor and never writes to GitHub itself. The apps read nothing from it, and they ignore any change that is not a valid `control.txt`.
 
 ## Editing by hand instead
 

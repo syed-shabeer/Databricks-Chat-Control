@@ -115,7 +115,6 @@ a{color:var(--clay-d)}
   <span class="pill" id="livePill"><i></i><span id="liveTxt">Loading…</span></span>
   <div class="sp"></div>
   <button class="btn sm" id="reloadBtn" title="Discard edits and load the file again">Reload</button>
-  <button class="btn sm" id="authBtn">Sign in to publish</button>
 </div></header>
 
 <div class="wrap"><main>
@@ -188,19 +187,27 @@ a{color:var(--clay-d)}
 </div></div>
 
 <dialog id="dlg"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="acts"><button class="btn" id="dlgNo">Cancel</button><button class="btn pri" id="dlgYes">OK</button></div></dialog>
-<dialog id="tokDlg">
-  <h3>Sign in to publish</h3>
-  <p class="sub" style="margin-top:0">Reading works without signing in. Publishing needs a GitHub access token that can only edit this one repository.</p>
+<dialog id="pubDlg" aria-labelledby="pubT">
+  <h3 id="pubT">Paste it into GitHub</h3>
+  <p class="sub" id="pubState" style="margin-top:0"></p>
   <ol>
-    <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub → New fine-grained token</a>.</li>
-    <li>Repository access: <b>Only select repositories</b> → <b>Databricks-Chat-Control</b>.</li>
-    <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. Nothing else.</li>
-    <li>Generate the token and paste it here.</li>
+    <li>In the GitHub tab, click inside the editor, select everything (<b>Ctrl+A</b>, <b>⌘A</b> on Mac) and paste (<b>Ctrl+V</b>). This replaces the whole file.</li>
+    <li>Click <b>Commit changes…</b>, then <b>Commit changes</b>. Suggested summary: <b id="pubSum"></b></li>
+    <li>Come back to this page. It notices the commit by itself.</li>
   </ol>
-  <input type="password" id="tokIn" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
-  <label style="display:flex;gap:.5rem;align-items:center;margin-top:.7rem;font-size:.85rem"><input type="checkbox" id="tokRem"> Remember on this device <span class="hint">otherwise it is forgotten when you close the tab</span></label>
-  <p class="hint" id="tokErr" style="color:var(--bad);margin:.5rem 0 0"></p>
-  <div class="acts"><button class="btn" id="tokOut">Sign out</button><button class="btn" id="tokNo">Cancel</button><button class="btn pri" id="tokYes">Sign in</button></div>
+  <div id="pubManual" hidden>
+    <p class="hint" style="margin:.2rem 0">Your browser did not allow copying. Select all of the text below and copy it yourself:</p>
+    <textarea id="pubText" readonly rows="8" spellcheck="false" style="font:12px/1.4 ui-monospace,Consolas,monospace"></textarea>
+  </div>
+  <p class="hint" id="pubWatch" style="margin:.7rem 0 0"></p>
+  <div class="acts" style="flex-wrap:wrap;justify-content:flex-start">
+    <a class="btn pri" id="pubOpen" href="https://github.com/syed-shabeer/Databricks-Chat-Control/edit/main/control.txt" target="_blank" rel="noopener noreferrer">Open GitHub editor</a>
+    <button class="btn" id="pubCopy" type="button">Copy file again</button>
+    <button class="btn" id="pubSumCopy" type="button">Copy summary</button>
+    <button class="btn" id="pubCheck" type="button">Check now</button>
+    <span class="sp"></span>
+    <button class="btn" id="pubClose" type="button">Close</button>
+  </div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
@@ -208,7 +215,7 @@ a{color:var(--clay-d)}
 "use strict";
 const OWNER = "syed-shabeer", REPO = "Databricks-Chat-Control", BRANCH = "main", PATH = "control.txt";
 const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
-const TOKEN_KEY = "dbchat_control_token";
+const EDIT_URL = `https://github.com/${OWNER}/${REPO}/edit/${BRANCH}/${PATH}`;
 const EFFORTS = { sonnet: ["minimal", "low", "medium", "high", "xhigh", "max"], opus: ["off", "low", "medium", "high", "max"] };
 const EFFORT_LABEL = { minimal: "Minimal", off: "Off", low: "Low", medium: "Medium", high: "High", xhigh: "Extra high", max: "Max" };
 const EFFORT_HELP = { minimal: "fastest", off: "no extra thinking", low: "quick", medium: "balanced", high: "thorough", xhigh: "very thorough", max: "deepest, slowest" };
@@ -252,7 +259,7 @@ const getp = (o, p) => p.split(".").reduce((a, k) => (a == null ? undefined : a[
 const setp = (o, p, v) => { const ks = p.split("."), last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; };
 const clone = o => JSON.parse(JSON.stringify(o));
 const fmt = n => Number(n).toLocaleString("en-US");
-const st = { cfg: DEFAULT_CFG(), base: null, sha: null, token: "", canWrite: false, user: "", liveInvalid: false, loaded: false, busy: false };
+const st = { cfg: DEFAULT_CFG(), base: null, sha: null, liveInvalid: false, loaded: false };
 
 /* ------------------------------------------------------------------ validation (same rules as the apps) */
 function validate(c) {
@@ -439,24 +446,19 @@ function paintSave(errs) {
     const each = x => st.base ? `${x.label}: ${show(x.p, x.from)} → ${show(x.p, x.to)}` : x.label;
     box.append(head, line(d.map(each).join("  ·  "), d.map(each).join("\n")));
   } else head.textContent = st.liveInvalid ? "The live file is invalid. Publish a valid one to fix it." : "No changes.", box.append(head);
-  $("#discardBtn").disabled = !d.length || st.busy || !st.base;
-  $("#pubBtn").disabled = errs.length > 0 || !dirty || st.busy || !st.loaded;
-  $("#pubBtn").textContent = st.busy ? "Publishing…" : st.canWrite ? "Publish" : "Sign in to publish";
+  $("#discardBtn").disabled = !d.length || !st.base;
+  $("#pubBtn").disabled = errs.length > 0 || !dirty || !st.loaded;
 }
 function changed(skip) { paint(skip); }
 
 /* ------------------------------------------------------------------ GitHub */
-async function gh(method, path, body, opt = {}) {
-  const h = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
-  if (st.token && !opt.anon) h.Authorization = "Bearer " + st.token;
-  if (body) h["Content-Type"] = "application/json";
-  const r = await fetch(API + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+async function gh(path) {
+  const r = await fetch(API + path, { headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }, cache: "no-store" });
   let j = null; try { j = await r.json(); } catch { /* empty body */ }
   if (!r.ok) { const e = new Error((j && j.message) || `HTTP ${r.status}`); e.status = r.status; throw e; }
   return j;
 }
 const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, "")), c => c.charCodeAt(0)));
-const b64e = s => { const bytes = new TextEncoder().encode(s); let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b)); return btoa(bin); };
 function parseFile(text) {
   const o = JSON.parse(text.replace(/^\uFEFF/, ""));
   if (!strictShape(o)) throw new Error("the file has missing or unknown keys");
@@ -469,7 +471,7 @@ function clearBanner() { $("#bnr").className = "banner"; }
 async function load(keepEdits) {
   pill("", "Loading…"); clearBanner();
   try {
-    const j = await gh("GET", `/contents/${PATH}?ref=${BRANCH}`, null, { anon: !st.token });
+    const j = await gh(`/contents/${PATH}?ref=${BRANCH}`);
     st.sha = j.sha;
     try {
       const o = parseFile(b64d(j.content));
@@ -491,7 +493,7 @@ async function load(keepEdits) {
 async function loadHistory() {
   const box = $("#hist");
   try {
-    const list = await gh("GET", `/commits?path=${PATH}&sha=${BRANCH}&per_page=12`, null, { anon: !st.token });
+    const list = await gh(`/commits?path=${PATH}&sha=${BRANCH}&per_page=12`);
     box.replaceChildren(...list.map(c => {
       const row = document.createElement("div"); row.className = "row";
       const m = document.createElement("div"); m.className = "m"; m.textContent = c.commit.message.split("\n")[0];
@@ -505,40 +507,88 @@ async function loadHistory() {
 }
 async function loadVersion(sha, when) {
   try {
-    const j = await gh("GET", `/contents/${PATH}?ref=${sha}`, null, { anon: !st.token });
+    const j = await gh(`/contents/${PATH}?ref=${sha}`);
     st.cfg = parseFile(b64d(j.content)); paint(); window.scrollTo({ top: 0, behavior: "smooth" });
     toast("Older version loaded into the form. Press Publish to make it live.");
   } catch (e) { toast("That version cannot be loaded: " + e.message); }
 }
-async function publish() {
-  if (!st.canWrite) return openAuth();
-  const errs = validate(st.cfg); if (errs.length) return;
-  const d = diff();
-  const risky = [];
-  if (st.base && st.base.app_enabled && !st.cfg.app_enabled) risky.push("Turning the application OFF stops every chat for every user.");
-  if (st.cfg.app_enabled && !st.cfg.sonnet_enabled && !st.cfg.opus_enabled) risky.push("Both models are off: every chat will be refused.");
-  if (st.cfg.app_enabled && !st.cfg.sonnet_enabled && st.cfg.opus_enabled) risky.push("Sonnet is off: Sonnet requests will be refused.");
-  if (risky.length && !(await ask("Please confirm", risky, "Publish anyway", true))) return;
-  st.busy = true; paint();
-  const subj = "Dashboard: " + (d.slice(0, 2).map(x => `${x.label} ${show(x.p, x.to)}`).join(", ") || "update") + (d.length > 2 ? ` +${d.length - 2} more` : "");
+/* ------------------------------------------------------------------ publish: copy to clipboard, open GitHub's own editor */
+let pending = null, watchTimer = null, watchTries = 0, checking = false;
+function summaryFor(d) {
   const note = $("#note").value.trim();
-  const message = subj.slice(0, 100) + "\n\n" + d.map(x => `- ${x.label}: ${st.base ? show(x.p, x.from) + " -> " : ""}${show(x.p, x.to)}`).join("\n") + (note ? `\n\nNote: ${note}` : "");
-  try {
-    const body = { message, content: b64e(serialize(st.cfg)), branch: BRANCH }; if (st.sha) body.sha = st.sha;
-    const j = await gh("PUT", `/contents/${PATH}`, body);
-    st.sha = j.content.sha; st.base = clone(st.cfg); st.liveInvalid = false; $("#note").value = "";
-    pill("ok", "Live · " + st.sha.slice(0, 7)); clearBanner();
-    toast("Published. Running apps pick it up within about 6 minutes.");
-    loadHistory();
-  } catch (e) {
-    if (e.status === 401 || e.status === 403) { signOut(); banner("bad", "GitHub refused the token (" + e.message + "). Sign in again with a token that has Contents: Read and write on this repository."); }
-    else if (e.status === 409 || e.status === 422) banner("warn", "The file changed on GitHub since you opened this page (or the version is out of date). Press Reload, then make your change again.");
-    else banner("bad", "Publishing failed: " + e.message);
-  }
-  st.busy = false; paint();
+  const core = "Dashboard: " + (d.slice(0, 2).map(x => `${x.label} ${show(x.p, x.to)}`).join(", ") || "update") + (d.length > 2 ? ` +${d.length - 2} more` : "");
+  return (note ? `${core} (${note})` : core).slice(0, 100);
 }
+function risks() {
+  const r = [];
+  if (st.base && st.base.app_enabled && !st.cfg.app_enabled) r.push("Turning the application OFF stops every chat for every user.");
+  if (st.cfg.app_enabled && !st.cfg.sonnet_enabled && !st.cfg.opus_enabled) r.push("Both models are off: every chat will be refused.");
+  if (st.cfg.app_enabled && !st.cfg.sonnet_enabled && st.cfg.opus_enabled) r.push("Sonnet is off: Sonnet requests will be refused.");
+  return r;
+}
+function legacyCopy(text) {
+  const t = document.createElement("textarea");
+  t.value = text; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  document.body.appendChild(t); t.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch { ok = false; }
+  t.remove(); return ok;
+}
+function copyNow(text) {                                  // must be called inside the click, before the new tab steals focus
+  if (legacyCopy(text)) return Promise.resolve(true);
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(() => true, () => false);
+  return Promise.resolve(false);
+}
+function publish() {
+  if (validate(st.cfg).length) return;
+  const risky = risks();
+  if (risky.length) { ask("Please confirm", risky, "Copy and open GitHub", true).then(ok => { if (ok) go(); }); return; }
+  go();
+}
+function go() {
+  if (validate(st.cfg).length) return;
+  const text = serialize(st.cfg), d = diff();
+  pending = { text, summary: summaryFor(d), base: st.sha };
+  const copied = copyNow(text);
+  window.open(EDIT_URL, "_blank", "noopener,noreferrer");
+  $("#pubSum").textContent = pending.summary;
+  $("#pubText").value = text; $("#pubManual").hidden = true;
+  $("#pubState").textContent = "Copying the complete file…"; $("#pubWatch").textContent = "";
+  const dlg = $("#pubDlg"); if (!dlg.open) dlg.showModal();
+  copied.then(ok => {
+    $("#pubState").textContent = ok ? `Copied ${text.length.toLocaleString("en-US")} characters to your clipboard. GitHub's editor is opening in a new tab.`
+      : "Your browser blocked copying. Copy the text below yourself, then open the GitHub editor.";
+    $("#pubManual").hidden = ok; if (!ok) { const ta = $("#pubText"); ta.focus(); ta.select(); }
+  });
+  watchTries = 0; clearInterval(watchTimer);
+  watchTimer = setInterval(() => { if (pending && document.visibilityState === "visible" && ++watchTries <= 40) checkPublished(false); else if (!pending || watchTries > 40) clearInterval(watchTimer); }, 15000);
+  setTimeout(() => checkPublished(false), 1500);
+}
+async function checkPublished(manual) {
+  if (!pending || checking) return;
+  checking = true;
+  const w = $("#pubWatch");
+  try {
+    const j = await gh(`/contents/${PATH}?ref=${BRANCH}`);
+    if (j.sha === pending.base) { w.textContent = manual ? "Nothing committed yet. Finish the commit in the GitHub tab, then come back." : "Waiting for your commit on GitHub…"; return; }
+    let o = null; try { o = parseFile(b64d(j.content)); } catch { o = null; }
+    st.sha = j.sha;
+    if (o && serialize(o) === pending.text) {
+      st.base = clone(o); st.cfg = clone(o); st.liveInvalid = false; pending = null; clearInterval(watchTimer);
+      $("#note").value = ""; pill("ok", "Live · " + j.sha.slice(0, 7)); clearBanner(); paint(); loadHistory();
+      if ($("#pubDlg").open) $("#pubDlg").close();
+      toast("Published. Running apps pick it up within about 6 minutes.");
+    } else {
+      pending.base = j.sha;
+      if (o) { st.base = clone(o); st.liveInvalid = false; pill("ok", "Live · " + j.sha.slice(0, 7)); } else { st.base = null; st.liveInvalid = true; pill("bad", "Live file is invalid"); }
+      w.textContent = "The file on GitHub is not the version you copied (someone saved a different one, or the paste was incomplete). This page now compares against it and keeps your edits. Close this window to review, or copy the file again.";
+      paint(); loadHistory();
+    }
+  } catch (e) { w.textContent = "Could not check GitHub (" + e.message + "). Use Check now in a moment."; }
+  finally { checking = false; }
+}
+document.addEventListener("visibilitychange", () => { if (pending && document.visibilityState === "visible") setTimeout(() => checkPublished(false), 1200); });
 
-/* ------------------------------------------------------------------ sign-in, dialogs, toast */
+/* ------------------------------------------------------------------ dialogs, toast */
 function ask(title, lines, yes, danger) {
   return new Promise(res => {
     $("#dlgT").textContent = title;
@@ -550,31 +600,11 @@ function ask(title, lines, yes, danger) {
   });
 }
 let tt; function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 4200); }
-async function checkToken(t) {
-  const saved = st.token; st.token = t;
-  try {
-    const repo = await gh("GET", "");
-    if (!repo.permissions || !repo.permissions.push) throw new Error("this token cannot write to the repository");
-    st.canWrite = true; st.user = repo.owner ? repo.owner.login : ""; return true;
-  } catch (e) { st.token = saved; st.canWrite = !!saved && st.canWrite; throw e; }
-}
-function paintAuth() { $("#authBtn").textContent = st.canWrite ? "Signed in · Sign out" : "Sign in to publish"; }
-function signOut() { st.token = ""; st.canWrite = false; sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(TOKEN_KEY); paintAuth(); paint(); }
-function openAuth() { if (st.canWrite) { signOut(); toast("Signed out."); return; } $("#tokErr").textContent = ""; $("#tokIn").value = ""; $("#tokDlg").showModal(); $("#tokIn").focus(); }
-$("#authBtn").addEventListener("click", openAuth);
-$("#tokNo").addEventListener("click", () => $("#tokDlg").close());
-$("#tokOut").addEventListener("click", () => { signOut(); $("#tokDlg").close(); });
-$("#tokYes").addEventListener("click", async () => {
-  const t = $("#tokIn").value.trim(); if (!t) { $("#tokErr").textContent = "Paste the token first."; return; }
-  $("#tokErr").textContent = "Checking…";
-  try {
-    await checkToken(t);
-    (($("#tokRem").checked) ? localStorage : sessionStorage).setItem(TOKEN_KEY, t);
-    $("#tokIn").value = ""; $("#tokDlg").close(); paintAuth(); paint(); toast("Signed in. You can publish.");
-  } catch (e) { $("#tokErr").textContent = "That token did not work: " + e.message; }
-});
-$("#tokIn").addEventListener("keydown", e => { if (e.key === "Enter") $("#tokYes").click(); });
 $("#pubBtn").addEventListener("click", publish);
+$("#pubClose").addEventListener("click", () => $("#pubDlg").close());
+$("#pubCheck").addEventListener("click", () => { $("#pubWatch").textContent = "Checking GitHub…"; checkPublished(true); });
+$("#pubCopy").addEventListener("click", async () => { if (pending) { const ok = await copyNow(pending.text); toast(ok ? "File copied again." : "Copying was blocked. Copy the text from the box instead."); $("#pubManual").hidden = ok; } });
+$("#pubSumCopy").addEventListener("click", async () => { if (pending) { const ok = await copyNow(pending.summary); toast(ok ? "Summary copied." : "Copying was blocked."); } });
 $("#discardBtn").addEventListener("click", () => { if (st.base) { st.cfg = clone(st.base); paint(); toast("Changes discarded."); } });
 $("#reloadBtn").addEventListener("click", async () => { if (diff().length && !(await ask("Discard your edits?", ["Reloading replaces the form with the file on GitHub."], "Reload", false))) return; load(false); });
 $("#histBtn").addEventListener("click", loadHistory);
@@ -583,9 +613,8 @@ window.addEventListener("beforeunload", e => { if (diff().length && st.base) { e
 /* ------------------------------------------------------------------ start */
 (async function start() {
   buildStatic(); paint();
-  const t = sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
-  if (t) { try { await checkToken(t); } catch { signOut(); } }
-  paintAuth(); await load(false);
+  try { sessionStorage.removeItem("dbchat_control_token"); localStorage.removeItem("dbchat_control_token"); } catch { /* older versions of this page could store a token; make sure none is left */ }
+  await load(false);
 })();
 </script>
 </body>
