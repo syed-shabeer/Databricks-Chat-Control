@@ -1,0 +1,31 @@
+{
+  "app_enabled": true,
+  "sonnet_enabled": true,
+  "opus_enabled": false,
+  "fallback_to_sonnet": true,
+  "default_model": "sonnet",
+
+  "sonnet": {
+    "context_window": 1000000,
+    "max_output_tokens": 128000,
+    "reasoning_effort": "medium"
+  },
+  "opus": {
+    "context_window": 1000000,
+    "max_output_tokens": 128000,
+    "reasoning_effort": "medium"
+  },
+
+  "features": {
+    "attachments": true,
+    "artifacts": true,
+    "tool_calling": true,
+    "projects": true,
+    "code_execution": true
+  },
+
+  "max_agent_steps": 100,
+  "max_execution_seconds": 7200,
+  "refresh_interval_seconds": 30,
+  "maintenance_message": "The application is temporarily unavailable. Please contact the administrator."
+}
