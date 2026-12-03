@@ -1,18 +1,18 @@
 {
   "app_enabled": true,
   "sonnet_enabled": true,
-  "opus_enabled": false,
+  "opus_enabled": true,
   "fallback_to_sonnet": true,
   "default_model": "sonnet",
   "sonnet": {
     "context_window": 1000000,
     "max_output_tokens": 128000,
-    "reasoning_effort": "medium"
+    "reasoning_effort": "max"
   },
   "opus": {
     "context_window": 1000000,
     "max_output_tokens": 128000,
-    "reasoning_effort": "medium"
+    "reasoning_effort": "max"
   },
   "features": {
     "attachments": true,
@@ -24,5 +24,5 @@
   "max_agent_steps": 100,
   "max_execution_seconds": 7200,
   "refresh_interval_seconds": 30,
-  "maintenance_message": "The application is temporarily unavailable. Please contact the administrator."
+  "maintenance_message": "Databricks Model is down. App wont work"
 }
