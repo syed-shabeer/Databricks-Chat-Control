@@ -1,5 +1,5 @@
 {
-  "app_enabled": false,
+  "app_enabled": true,
   "sonnet_enabled": true,
   "opus_enabled": false,
   "fallback_to_sonnet": true,
