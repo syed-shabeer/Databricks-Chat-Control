@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Control Center</title>
 <style>
 :root{--bg:#F5F3EC;--card:#fff;--ink:#1F1E1B;--muted:#6B675D;--line:#E4E0D3;--clay:#C4623F;--clay-d:#A94E2E;--ok:#2F7D4F;--bad:#B3261E;--warn:#B7791F;--soft:#FAF8F2}
@@ -107,11 +107,48 @@ dialog input[type=password]{width:100%;border:1px solid var(--line);border-radiu
 .toast.show{opacity:1}
 a{color:var(--clay-d)}
 .muted{color:var(--muted)}
+
+[hidden]{display:none!important}
+.tabs{display:flex;gap:.25rem;margin-left:.5rem}
+.tab{border:0;background:transparent;padding:.4rem .85rem;border-radius:.55rem;cursor:pointer;font-weight:600;color:var(--muted)}
+.tab:hover{background:#EAE6D8}.tab[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.badge{display:inline-block;min-width:1.25rem;padding:0 .35rem;border-radius:99px;background:var(--clay);color:#fff;font-size:.72rem;line-height:1.25rem;text-align:center;margin-left:.3rem}
+.ubody{display:grid;gap:1.1rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+@media(max-width:820px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:.9rem 1.1rem}
+.stat b{display:block;font-size:1.7rem;letter-spacing:-.02em}.stat span{color:var(--muted);font-size:.84rem}
+.stat.bad b{color:var(--bad)}.stat.new.on{border-color:var(--clay);background:#FBEFE9}.stat.new.on b{color:var(--clay-d)}
+.stat .btn{margin-top:.5rem}
+.toolbar{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;margin-bottom:.9rem}
+.toolbar input[type=search]{flex:1;min-width:12rem;border:1px solid var(--line);border-radius:.55rem;padding:.45rem .7rem;background:#fff}
+.toolbar input[type=search]:focus{outline:2px solid var(--clay);outline-offset:1px}
+.tblw{overflow:auto;border:1px solid var(--line);border-radius:.8rem}
+table.utbl{width:100%;border-collapse:collapse;font-size:.88rem;min-width:46rem}
+.utbl th{background:var(--soft);text-align:left;padding:.55rem .75rem;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.utbl td{padding:.6rem .75rem;border-top:1px solid var(--line);vertical-align:middle}
+.utbl tr.unread td{background:#FFF6E3}.utbl tr.unread td:first-child{box-shadow:inset 4px 0 0 var(--clay)}
+.utbl tr.revoked td.acct{text-decoration:line-through;color:var(--muted)}
+.utbl .acct{font-weight:600;word-break:break-all}.utbl .sub2{color:var(--muted);font-size:.78rem}
+.tag{display:inline-block;padding:.1rem .5rem;border-radius:99px;font-size:.74rem;font-weight:600;margin-left:.35rem;vertical-align:middle}
+.tag.new{background:var(--clay);color:#fff}.tag.adm{background:#E4EEF9;color:#1F3F66}.tag.cust{background:#EAE6D8;color:var(--muted)}
+.st{font-weight:600}.st.on{color:var(--ok)}.st.off{color:var(--bad)}
+.utbl .acts{display:flex;gap:.35rem;flex-wrap:wrap}
+.utbl td.when small{display:block;color:var(--muted)}
+.locked{padding:1.2rem 1.3rem;border:1px dashed var(--line);border-radius:1rem;background:var(--soft)}
+.locked h3{margin:0 0 .3rem}
+.pf{display:grid;grid-template-columns:1fr 11rem;gap:.55rem 1rem;align-items:center;margin:.3rem 0}
+.pf select,.pf input{border:1px solid var(--line);border-radius:.5rem;padding:.35rem .5rem;background:#fff;width:100%}
+dialog#polDlg{max-width:36rem}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
   <div class="brand"><b>✻</b> Control Center</div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" id="tabBtnSettings" aria-selected="true" data-tab="settings">Settings</button>
+    <button class="tab" role="tab" id="tabBtnUsers" aria-selected="false" data-tab="users">Users<span class="badge" id="unreadBadge" hidden>0</span></button>
+  </nav>
   <span class="pill" id="livePill"><i></i><span id="liveTxt">Loading…</span></span>
   <div class="sp"></div>
   <button class="btn sm" id="reloadBtn" title="Discard edits and load the file again">Reload</button>
@@ -120,6 +157,7 @@ a{color:var(--clay-d)}
 <div class="wrap"><main>
   <div class="banner" id="bnr"></div>
 
+<div id="tabSettings">
   <section class="hero">
     <div class="card" id="masterCard">
       <div class="master" id="master">
@@ -177,6 +215,30 @@ a{color:var(--clay-d)}
     <div class="hist" id="hist"><span class="muted">Loading…</span></div>
   </section>
   <p class="muted" style="font-size:.8rem;margin:0 0 1rem">Changes reach running apps after GitHub's cache (up to 5 minutes) plus the refresh interval above. Apps never need a restart. This page only edits <code>control.txt</code>.</p>
+</div>
+
+<div id="tabUsers" hidden>
+  <div class="locked" id="uLocked" hidden><h3 id="uLockedT"></h3><p class="sub" id="uLockedB" style="margin:.2rem 0 .6rem"></p><a class="btn pri" id="uLockedA" href="#" target="_blank" rel="noopener noreferrer" hidden>Open User Management</a></div>
+  <div id="uBody" hidden class="ubody">
+    <section class="stats" aria-label="Summary">
+      <div class="stat"><b id="sTotal">0</b><span>Registered users</span></div>
+      <div class="stat"><b id="sOn">0</b><span>Enabled</span></div>
+      <div class="stat bad"><b id="sOff">0</b><span>Revoked</span></div>
+      <div class="stat new" id="sNewBox"><b id="sNew">0</b><span>New, not yet read</span><button class="btn sm" id="ackAll" disabled>Mark all as read</button></div>
+    </section>
+    <section class="card">
+      <div class="card-h"><div><h2>Accounts</h2><p class="sub">Registered automatically the first time someone signs in. Access is decided by the access service, not by anything on the user's computer.</p></div><button class="btn sm" id="uRefresh">Refresh</button></div>
+      <div class="toolbar">
+        <input type="search" id="uSearch" placeholder="Search accounts" aria-label="Search accounts" autocomplete="off">
+        <div class="seg" id="uFilter" role="group" aria-label="Filter"></div>
+      </div>
+      <div class="tblw"><table class="utbl"><thead><tr><th>Account</th><th>First login</th><th>Last active</th><th>Version</th><th>Access</th><th>Actions</th></tr></thead><tbody id="uRows"></tbody></table></div>
+      <p class="muted" id="uEmpty" hidden style="margin:.8rem 0 0">No accounts match.</p>
+      <p class="muted" style="font-size:.8rem;margin:.8rem 0 0">Revoking blocks new requests, stops running work and keeps blocking after a restart or reinstall. Nothing is deleted from the user's computer. Individual limits can only make an account stricter than the Settings tab; the Settings tab always wins.</p>
+    </section>
+    <section class="card"><details><summary>Administrator activity</summary><div class="hist" id="uAudit"><span class="muted">Nothing yet.</span></div></details></section>
+  </div>
+</div>
 </main></div>
 
 <div class="savebar"><div class="wrap">
@@ -186,6 +248,14 @@ a{color:var(--clay-d)}
   <button class="btn pri" id="pubBtn" disabled>Publish</button>
 </div></div>
 
+<dialog id="polDlg" aria-labelledby="polT">
+  <h3 id="polT">Individual limits</h3>
+  <p class="sub" id="polWho" style="margin-top:0"></p>
+  <p class="hint" style="margin:.2rem 0 .6rem">"Use global" follows the Settings tab. "Allowed" never goes beyond the Settings tab: if something is off there, it stays off for everyone.</p>
+  <div id="polForm"></div>
+  <p class="hint" id="polErr" style="color:var(--bad);margin:.5rem 0 0"></p>
+  <div class="acts"><button class="btn" id="polClear" type="button">Use global for everything</button><span class="sp"></span><button class="btn" id="polCancel" type="button">Cancel</button><button class="btn pri" id="polSave" type="button">Save limits</button></div>
+</dialog>
 <dialog id="dlg"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="acts"><button class="btn" id="dlgNo">Cancel</button><button class="btn pri" id="dlgYes">OK</button></div></dialog>
 <dialog id="pubDlg" aria-labelledby="pubT">
   <h3 id="pubT">Paste it into GitHub</h3>
@@ -610,11 +680,167 @@ $("#reloadBtn").addEventListener("click", async () => { if (diff().length && !(a
 $("#histBtn").addEventListener("click", loadHistory);
 window.addEventListener("beforeunload", e => { if (diff().length && st.base) { e.preventDefault(); e.returnValue = ""; } });
 
+
+/* ------------------------------------------------------------------ User management (served by the access service; same origin) */
+const ADMIN_URL = "";                       // optional: address of the access service, shown as a link on the public copy of this page
+const U = { ok: false, data: null, filter: "all", q: "", unread: 0, timer: null, tab: "settings" };
+const POL_BOOL = [["sonnet_enabled", "Sonnet"], ["opus_enabled", "Opus"], ["tool_calling", "Tool calling"], ["attachments", "Attachments"],
+  ["artifacts", "Creating and editing files"], ["code_execution", "Running code"]];
+const POL_INT = [["context_window", "Context window (tokens)", 8000, 1000000], ["max_output_tokens", "Longest answer (tokens)", 256, 128000], ["max_agent_steps", "Maximum agent steps", 1, 1000]];
+const POL_EFFORT = ["low", "medium", "high", "max"];
+const FILTERS = [["all", "All"], ["enabled", "Enabled"], ["revoked", "Revoked"], ["new", "New"], ["custom", "Custom limits"]];
+
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  Object.entries(props || {}).forEach(([k, v]) => { if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v); });
+  kids.flat().forEach(c => { if (c != null) e.append(c.nodeType ? c : document.createTextNode(String(c))); });
+  return e;
+}
+function ago(ts) {
+  const s = Math.max(0, Date.now() / 1000 - ts);
+  return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + " min ago" : s < 86400 ? Math.floor(s / 3600) + " h ago" : Math.floor(s / 86400) + " d ago";
+}
+const stamp = ts => (ts ? new Date(ts * 1000).toLocaleString() : "");
+
+async function api(method, path, body) {
+  const r = await fetch("/api/v1/" + path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined, cache: "no-store", credentials: "same-origin" });
+  let j = null; try { j = await r.json(); } catch { /* not JSON */ }
+  if (!r.ok) { const e = new Error((j && j.error) || "HTTP " + r.status); e.status = r.status; throw e; }
+  return j;
+}
+function lockPanel(title, body, linkOk) {
+  U.ok = false; $("#uBody").hidden = true; $("#uLocked").hidden = false;
+  $("#uLockedT").textContent = title; $("#uLockedB").textContent = body;
+  const a = $("#uLockedA"); a.hidden = !(linkOk && ADMIN_URL); if (ADMIN_URL) a.href = ADMIN_URL.replace(/\/+$/, "") + "/admin/";
+  setBadge(0);
+}
+async function probeUsers() {
+  try {
+    const me = await api("GET", "whoami");
+    if (!me.is_admin) return lockPanel("Administrator access required", "Your account is signed in but is not an administrator of this service, so user management is hidden.", false);
+    U.ok = true; $("#uLocked").hidden = true; $("#uBody").hidden = false;
+    await loadUsers();
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) lockPanel("Sign-in required", "The access service did not recognise an administrator account. Open it through your Databricks workspace sign-in.", true);
+    else lockPanel("User management is not available on this page", "It is only available when this page is opened from the access service (so that every action is checked against your signed-in administrator account). It is never available from the public GitHub copy.", true);
+  }
+}
+function setBadge(n) {
+  const b = $("#unreadBadge"); b.hidden = !n; b.textContent = String(n);
+  document.title = (n ? `(${n}) ` : "") + "Control Center";
+}
+async function loadUsers() {
+  try {
+    const d = await api("GET", "admin/summary");
+    const grew = U.data && d.unread > U.unread;
+    U.data = d; U.unread = d.unread; renderUsers();
+    if (grew) toast(`${d.unread - (U.prevUnread || 0)} new user${d.unread - (U.prevUnread || 0) === 1 ? "" : "s"} registered.`);
+    U.prevUnread = d.unread;
+    try { $("#uAudit").replaceChildren(...(await api("GET", "admin/audit")).entries.slice(0, 40).map(e => h("div", { class: "row" }, h("div", { class: "m", text: `${e.actor} · ${e.action}${e.account && e.account !== "*" ? " · " + e.account : ""}${e.detail ? " · " + e.detail : ""}` }), h("small", { text: stamp(e.at) })))); if (!$("#uAudit").children.length) $("#uAudit").textContent = "Nothing yet."; } catch { /* the log is optional */ }
+  } catch (e) { if (e.status === 401 || e.status === 403) probeUsers(); else toast("Could not load users: " + e.message); }
+}
+function visibleUsers() {
+  const q = U.q.trim().toLowerCase();
+  return (U.data ? U.data.users : []).filter(u => {
+    if (q && !u.account.includes(q)) return false;
+    return U.filter === "all" || (U.filter === "enabled" && u.status === "enabled") || (U.filter === "revoked" && u.status === "revoked")
+      || (U.filter === "new" && !u.acknowledged && !u.is_admin) || (U.filter === "custom" && Object.keys(u.policy || {}).length > 0);
+  });
+}
+function renderUsers() {
+  const d = U.data; if (!d) return;
+  $("#sTotal").textContent = d.total; $("#sOn").textContent = d.enabled; $("#sOff").textContent = d.revoked; $("#sNew").textContent = d.unread;
+  $("#sNewBox").classList.toggle("on", d.unread > 0); $("#ackAll").disabled = d.unread === 0; setBadge(d.unread);
+  const counts = { all: d.total, enabled: d.enabled, revoked: d.revoked, new: d.users.filter(u => !u.acknowledged && !u.is_admin).length, custom: d.users.filter(u => Object.keys(u.policy || {}).length).length };
+  $("#uFilter").replaceChildren(...FILTERS.map(([k, l]) => { const b = h("button", { type: "button", "aria-pressed": String(U.filter === k), text: `${l} (${counts[k]})` }); b.addEventListener("click", () => { U.filter = k; renderUsers(); }); return b; }));
+  const rows = visibleUsers();
+  $("#uEmpty").hidden = rows.length > 0;
+  $("#uRows").replaceChildren(...rows.map(u => {
+    const fresh = !u.acknowledged && !u.is_admin, revoked = u.status === "revoked", custom = Object.keys(u.policy || {}).length > 0;
+    const acct = h("td", { class: "acct" }, u.account, fresh ? h("span", { class: "tag new", text: "NEW" }) : null, u.is_admin ? h("span", { class: "tag adm", text: "Administrator" }) : null, custom ? h("span", { class: "tag cust", text: "Custom limits" }) : null);
+    const acts = h("td", null, h("div", { class: "acts" }));
+    const box = acts.firstChild;
+    if (!u.is_admin) {
+      const k = h("button", { class: "btn sm" + (revoked ? "" : " danger"), type: "button", text: revoked ? "Restore Access" : "Kill Access" });
+      k.addEventListener("click", () => revokeOrRestore(u)); box.append(k);
+      const l = h("button", { class: "btn sm", type: "button", text: "Limits" }); l.addEventListener("click", () => openPolicy(u)); box.append(l);
+    }
+    if (fresh) { const a = h("button", { class: "btn sm", type: "button", text: "Mark read" }); a.addEventListener("click", () => ack([u.account])); box.append(a); }
+    return h("tr", { class: (fresh ? "unread " : "") + (revoked ? "revoked" : "") }, acct,
+      h("td", { class: "when" }, stamp(u.first_seen)),
+      h("td", { class: "when" }, ago(u.last_seen), h("small", { text: stamp(u.last_seen) })),
+      h("td", { text: u.app_version }),
+      h("td", null, h("span", { class: "st " + (revoked ? "off" : "on"), text: revoked ? "Revoked" : "Enabled" }), revoked && u.status_changed_at ? h("small", { class: "sub2", text: " " + stamp(u.status_changed_at) }) : null),
+      acts);
+  }));
+}
+async function revokeOrRestore(u) {
+  const revoke = u.status !== "revoked";
+  const ok = revoke
+    ? await ask(`Revoke access for ${u.account}?`, ["Their model requests stop right away, running work is cancelled, and it stays blocked after a restart or reinstall.", "Nothing is deleted: their chats, files and the application stay on their computer.", "They see that the administrator revoked their access. You can restore it at any time."], "Revoke access", true)
+    : await ask(`Restore access for ${u.account}?`, ["Their access works again within about a minute, with their individual limits (if any)."], "Restore access", false);
+  if (!ok) return;
+  try { await api("POST", "admin/status", { account: u.account, status: revoke ? "revoked" : "enabled" }); toast(revoke ? "Access revoked." : "Access restored."); loadUsers(); }
+  catch (e) { toast("Failed: " + e.message); }
+}
+async function ack(accounts) {
+  try { await api("POST", "admin/ack", { accounts }); loadUsers(); } catch (e) { toast("Failed: " + e.message); }
+}
+function openPolicy(u) {
+  const pol = u.policy || {}, f = $("#polForm"); f.replaceChildren();
+  $("#polWho").textContent = u.account; $("#polErr").textContent = "";
+  POL_BOOL.forEach(([k, l]) => {
+    const sel = h("select", { "data-k": k, "aria-label": l }, h("option", { value: "", text: "Use global" }), h("option", { value: "true", text: "Allowed" }), h("option", { value: "false", text: "Blocked" }));
+    sel.value = pol[k] === undefined ? "" : String(pol[k]); f.append(h("div", { class: "pf" }, h("label", { text: l }), sel));
+  });
+  POL_INT.forEach(([k, l, lo, hi]) => {
+    const inp = h("input", { type: "number", "data-k": k, min: lo, max: hi, placeholder: "Use global", "aria-label": l }); inp.value = pol[k] ?? "";
+    f.append(h("div", { class: "pf" }, h("label", { text: `${l} (${lo.toLocaleString("en-US")} to ${hi.toLocaleString("en-US")})` }), inp));
+  });
+  const eff = h("select", { "data-k": "reasoning_effort", "aria-label": "Maximum reasoning" }, h("option", { value: "", text: "Use global" }), ...POL_EFFORT.map(v => h("option", { value: v, text: EFFORT_LABEL[v] })));
+  eff.value = pol.reasoning_effort || ""; f.append(h("div", { class: "pf" }, h("label", { text: "Maximum reasoning" }), eff));
+  $("#polDlg").dataset.account = u.account; $("#polDlg").showModal();
+}
+function readPolicy() {
+  const out = {}, errs = [];
+  $$("#polForm [data-k]").forEach(el => {
+    const k = el.dataset.k, v = el.value.trim(); if (v === "") return;
+    if (el.tagName === "SELECT") out[k] = k === "reasoning_effort" ? v : v === "true";
+    else { const n = Number(v), spec = POL_INT.find(x => x[0] === k); if (!Number.isInteger(n) || n < spec[2] || n > spec[3]) errs.push(`${spec[1]}: enter a whole number from ${spec[2].toLocaleString("en-US")} to ${spec[3].toLocaleString("en-US")}`); else out[k] = n; }
+  });
+  if (out.context_window && out.max_output_tokens && out.max_output_tokens >= out.context_window) errs.push("Longest answer must be smaller than the context window");
+  return { out, errs };
+}
+async function savePolicy(policy) {
+  try { await api("POST", "admin/policy", { account: $("#polDlg").dataset.account, policy }); $("#polDlg").close(); toast("Individual limits saved."); loadUsers(); }
+  catch (e) { $("#polErr").textContent = e.message; }
+}
+$("#polSave").addEventListener("click", () => { const { out, errs } = readPolicy(); if (errs.length) { $("#polErr").textContent = errs[0]; return; } savePolicy(out); });
+$("#polClear").addEventListener("click", () => savePolicy({}));
+$("#polCancel").addEventListener("click", () => $("#polDlg").close());
+$("#ackAll").addEventListener("click", () => ack(null));
+$("#uRefresh").addEventListener("click", loadUsers);
+$("#uSearch").addEventListener("input", e => { U.q = e.target.value; renderUsers(); });
+
+function showTab(name) {
+  U.tab = name;
+  $("#tabSettings").hidden = name !== "settings"; $("#tabUsers").hidden = name !== "users";
+  $("#tabBtnSettings").setAttribute("aria-selected", String(name === "settings")); $("#tabBtnUsers").setAttribute("aria-selected", String(name === "users"));
+  document.querySelector(".savebar").hidden = name !== "settings";
+  if (name === "users" && !U.ok) probeUsers(); else if (name === "users") loadUsers();
+}
+$$(".tab").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+function startUserWatch() {
+  clearInterval(U.timer);
+  U.timer = setInterval(() => { if (document.visibilityState === "visible" && U.ok) loadUsers(); }, 20000);
+}
+
 /* ------------------------------------------------------------------ start */
 (async function start() {
   buildStatic(); paint();
   try { sessionStorage.removeItem("dbchat_control_token"); localStorage.removeItem("dbchat_control_token"); } catch { /* older versions of this page could store a token; make sure none is left */ }
   await load(false);
+  probeUsers().then(startUserWatch);                    // learn the unread count in the background; shows nothing unless this page is served by the access service
 })();
 </script>
 </body>
