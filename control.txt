@@ -1,10 +1,9 @@
 {
-  "app_enabled": true,
+  "app_enabled": false,
   "sonnet_enabled": true,
   "opus_enabled": false,
   "fallback_to_sonnet": true,
   "default_model": "sonnet",
-
   "sonnet": {
     "context_window": 1000000,
     "max_output_tokens": 128000,
@@ -15,7 +14,6 @@
     "max_output_tokens": 128000,
     "reasoning_effort": "medium"
   },
-
   "features": {
     "attachments": true,
     "artifacts": true,
@@ -23,7 +21,6 @@
     "projects": true,
     "code_execution": true
   },
-
   "max_agent_steps": 100,
   "max_execution_seconds": 7200,
   "refresh_interval_seconds": 30,
