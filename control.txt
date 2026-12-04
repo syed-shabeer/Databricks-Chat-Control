@@ -1,18 +1,18 @@
 {
   "app_enabled": true,
   "sonnet_enabled": true,
-  "opus_enabled": true,
+  "opus_enabled": false,
   "fallback_to_sonnet": true,
   "default_model": "sonnet",
   "sonnet": {
     "context_window": 1000000,
     "max_output_tokens": 128000,
-    "reasoning_effort": "max"
+    "reasoning_effort": "high"
   },
   "opus": {
     "context_window": 1000000,
     "max_output_tokens": 128000,
-    "reasoning_effort": "max"
+    "reasoning_effort": "high"
   },
   "features": {
     "attachments": true,
