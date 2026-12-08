@@ -7,12 +7,12 @@
   "sonnet": {
     "context_window": 1000000,
     "max_output_tokens": 128000,
-    "reasoning_effort": "high"
+    "reasoning_effort": "medium"
   },
   "opus": {
     "context_window": 1000000,
     "max_output_tokens": 128000,
-    "reasoning_effort": "high"
+    "reasoning_effort": "medium"
   },
   "features": {
     "attachments": true,
