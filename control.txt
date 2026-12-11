@@ -5,14 +5,14 @@
   "fallback_to_sonnet": true,
   "default_model": "sonnet",
   "sonnet": {
-    "context_window": 1000000,
-    "max_output_tokens": 128000,
-    "reasoning_effort": "medium"
+    "context_window": 135000,
+    "max_output_tokens": 11400,
+    "reasoning_effort": "low"
   },
   "opus": {
     "context_window": 1000000,
     "max_output_tokens": 128000,
-    "reasoning_effort": "medium"
+    "reasoning_effort": "low"
   },
   "features": {
     "attachments": true,
